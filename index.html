@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>J.A.R.V.I.S.</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #030910;
+    color: #00d9ff;
+    font-family: Arial, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+header {
+    text-align: center;
+    padding: 25px 10px;
+    border-bottom: 1px solid #07516a;
+}
+
+header h1 {
+    font-size: 30px;
+    letter-spacing: 8px;
+    text-shadow: 0 0 15px #00cfff;
+}
+
+header p {
+    font-size: 10px;
+    letter-spacing: 4px;
+    margin-top: 8px;
+    color: #5799aa;
+}
+
+.clock {
+    text-align: center;
+    margin-top: 25px;
+}
+
+#time {
+    font-size: 36px;
+    letter-spacing: 4px;
+}
+
+#date {
+    font-size: 12px;
+    color: #6095a5;
+    margin-top: 7px;
+}
+
+.core {
+    width: 210px;
+    height: 210px;
+    border: 2px solid #00d9ff;
+    border-radius: 50%;
+    margin: 35px auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    box-shadow: 0 0 20px #007bff,
+                inset 0 0 25px #007bff;
+    animation: pulse 3s infinite;
+}
+
+.core::before {
+    content: "";
+    position: absolute;
+    width: 165px;
+    height: 165px;
+    border: 2px dashed #00d9ff;
+    border-radius: 50%;
+    animation: rotate 12s linear infinite;
+}
+
+.core::after {
+    content: "";
+    position: absolute;
+    width: 125px;
+    height: 125px;
+    border: 1px solid #0089ff;
+    border-radius: 50%;
+    animation: rotate 7s linear infinite reverse;
+}
+
+.core span {
+    font-size: 22px;
+    font-weight: bold;
+    text-shadow: 0 0 15px #00d9ff;
+}
+
+@keyframes rotate {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes pulse {
+    50% {
+        box-shadow: 0 0 40px #00d9ff,
+                    inset 0 0 35px #007bff;
+    }
+}
+
+.status {
+    text-align: center;
+    font-size: 12px;
+    letter-spacing: 3px;
+    color: #00ffbb;
+    margin-bottom: 25px;
+    padding: 0 10px;
+}
+
+.panel {
+    width: 90%;
+    max-width: 500px;
+    margin: auto;
+    border: 1px solid #07516a;
+    border-radius: 12px;
+    padding: 15px;
+    background: #061522;
+}
+
+.panel h3 {
+    font-size: 12px;
+    letter-spacing: 3px;
+    margin-bottom: 12px;
+}
+
+#messages {
+    height: 170px;
+    overflow-y: auto;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #b6eaff;
+}
+
+.message {
+    margin-bottom: 10px;
+    overflow-wrap: anywhere;
+}
+
+.user {
+    color: #00ffbb;
+}
+
+.input-area {
+    display: flex;
+    gap: 8px;
+    margin-top: 15px;
+}
+
+input {
+    flex: 1;
+    min-width: 0;
+    background: #020b12;
+    border: 1px solid #08718e;
+    border-radius: 7px;
+    padding: 12px;
+    color: white;
+    outline: none;
+}
+
+button {
+    background: #003e59;
+    border: 1px solid #00cfff;
+    color: #00d9ff;
+    padding: 10px 13px;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+button:active {
+    background: #007bff;
+}
+
+button:disabled {
+    opacity: 0.5;
+}
+
+.mic {
+    display: block;
+    margin: 25px auto;
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    font-size: 25px;
+    box-shadow: 0 0 15px #007bff;
+}
+
+.mic.listening {
+    background: #007bff;
+    box-shadow: 0 0 30px #00d9ff;
+}
+
+footer {
+    text-align: center;
+    color: #426b79;
+    font-size: 10px;
+    letter-spacing: 2px;
+    padding: 30px 10px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>J.A.R.V.I.S.</h1>
+    <p>JUST A RATHER VERY INTELLIGENT SYSTEM</p>
+</header>
+
+<div class="clock">
+    <div id="time">00:00:00</div>
+    <div id="date"></div>
+</div>
+
+<div class="core">
+    <span>J.A.R.V.I.S.</span>
+</div>
+
+<div class="status" id="status">
+    SYSTEM ONLINE
+</div>
+
+<div class="panel">
+
+    <h3>TERMINAL DE COMUNICAÇÃO</h3>
+
+    <div id="messages">
+        <div class="message">
+            <span style="color:#00ffbb">JARVIS:</span>
+            Boa noite, senhor Kauã. Todos os sistemas estão operacionais.
+        </div>
+    </div>
+
+    <div class="input-area">
+
+        <input
+            id="input"
+            type="text"
+            placeholder="Digite um comando..."
+        >
+
+        <button id="sendButton" onclick="sendMessage()">
+            ENVIAR
+        </button>
+
+    </div>
+
+</div>
+
+<button class="mic" id="micButton" onclick="listen()">
+    🎙
+</button>
+
+<footer>
+    J.A.R.V.I.S. SYSTEMS © 2026
+</footer>
+
+<script>
+
+// ELEMENTOS DO SISTEMA
+
+const messages = document.getElementById("messages");
+const statusText = document.getElementById("status");
+const input = document.getElementById("input");
+const micButton = document.getElementById("micButton");
+
+let recognition = null;
+let isListening = false;
+
+
+// RELÓGIO
+
+function updateClock() {
+
+    const now = new Date();
+
+    document.getElementById("time").textContent =
+        now.toLocaleTimeString("pt-BR");
+
+    document.getElementById("date").textContent =
+        now.toLocaleDateString("pt-BR", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            year: "numeric"
+        });
+}
+
+setInterval(updateClock, 1000);
+updateClock();
+
+
+// MENSAGENS
+
+function addMessage(author, text, type) {
+
+    const div = document.createElement("div");
+    div.className = "message";
+
+    const label = document.createElement("span");
+
+    label.className = type;
+    label.textContent = author + ": ";
+
+    const content = document.createElement("span");
+    content.textContent = text;
+
+    div.appendChild(label);
+    div.appendChild(content);
+
+    messages.appendChild(div);
+
+    messages.scrollTop = messages.scrollHeight;
+}
+
+
+// VOZ DO JARVIS
+
+function speak(text) {
+
+    if (!("speechSynthesis" in window)) return;
+
+    speechSynthesis.cancel();
+
+    const speech = new SpeechSynthesisUtterance(text);
+
+    speech.lang = "pt-BR";
+    speech.rate = 0.95;
+    speech.pitch = 0.75;
+    speech.volume = 1;
+
+    speechSynthesis.speak(speech);
+}
+
+
+function respond(text) {
+
+    addMessage("JARVIS", text, "");
+
+    speak(text);
+}
+
+
+// ENVIO DE MENSAGENS
+
+function sendMessage() {
+
+    const command = input.value.trim();
+
+    if (!command) return;
+
+    addMessage("KAUÃ", command, "user");
+
+    input.value = "";
+
+    processCommand(command);
+}
+
+
+input.addEventListener("keydown", function(event) {
+
+    if (event.key === "Enter") {
+        sendMessage();
+    }
+
+});
+
+
+// INTERPRETAÇÃO DE COMANDOS
+
+function processCommand(command) {
+
+    const text = command.toLowerCase();
+
+    statusText.textContent = "PROCESSANDO COMANDO...";
+
+    if (text.includes("olá") || text.includes("oi")) {
+
+        respond("Olá, senhor Kauã. É um prazer atendê-lo.");
+
+    }
+
+    else if (text.includes("seu nome")) {
+
+        respond("Meu nome é JARVIS. Seu assistente pessoal.");
+
+    }
+
+    else if (text.includes("horas")) {
+
+        const hora = new Date().toLocaleTimeString("pt-BR");
+
+        respond("No momento são " + hora + ".");
+
+    }
+
+    else if (text.includes("data")) {
+
+        const data = new Date().toLocaleDateString("pt-BR");
+
+        respond("Hoje é " + data + ".");
+
+    }
+
+    else if (text.includes("quem sou eu")) {
+
+        respond("Você é Kauã, meu administrador principal.");
+
+    }
+
+    else if (text.includes("obrigado")) {
+
+        respond("Sempre à disposição, senhor.");
+
+    }
+
+    else if (text.includes("desligar")) {
+
+        respond("Entrando em modo de espera. Até breve, senhor.");
+
+    }
+
+    else {
+
+        respond("Comando não reconhecido. Ainda estou aguardando a integração com minha inteligência artificial.");
+
+    }
+
+    setTimeout(() => {
+
+        statusText.textContent = "SYSTEM ONLINE";
+
+    }, 2000);
+
+}
+
+
+// RECONHECIMENTO DE VOZ
+
+async function listen() {
+
+    if (isListening) return;
+
+    const SpeechRecognition =
+        window.SpeechRecognition ||
+        window.webkitSpeechRecognition;
+
+    // VERIFICAÇÃO DE HTTPS
+
+    if (!window.isSecureContext) {
+
+        respond("Senhor, o sistema precisa ser executado em uma conexão segura HTTPS para acessar o microfone.");
+
+        return;
+    }
+
+    // VERIFICAÇÃO DO NAVEGADOR
+
+    if (!SpeechRecognition) {
+
+        respond("Senhor, o reconhecimento de voz não é suportado neste navegador. Tente utilizar o Google Chrome atualizado.");
+
+        return;
+    }
+
+    // VERIFICAÇÃO DO MICROFONE
+
+    if (!navigator.mediaDevices ||
+        !navigator.mediaDevices.getUserMedia) {
+
+        respond("Não foi possível acessar o sistema de áudio deste dispositivo.");
+
+        return;
+    }
+
+    statusText.textContent = "SOLICITANDO ACESSO AO MICROFONE...";
+
+    try {
+
+        // SOLICITA PERMISSÃO AO ANDROID
+
+        const stream = await navigator.mediaDevices.getUserMedia({
+            audio: true
+        });
+
+        // LIBERA O MICROFONE PARA O RECONHECIMENTO DE VOZ
+
+        stream.getTracks().forEach(track => track.stop());
+
+        // CRIA O RECONHECEDOR
+
+        recognition = new SpeechRecognition();
+
+        recognition.lang = "pt-BR";
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+
+        recognition.onstart = function() {
+
+            isListening = true;
+
+            micButton.classList.add("listening");
+
+            statusText.textContent = "ESCUTANDO O SENHOR...";
+
+        };
+
+        recognition.onresult = function(event) {
+
+            const command =
+                event.results[0][0].transcript;
+
+            input.value = command;
+
+            sendMessage();
+
+        };
+
+        recognition.onerror = function(event) {
+
+            const errors = {
+
+                "not-allowed":
+                "Acesso ao microfone negado. Verifique as permissões do navegador.",
+
+                "audio-capture":
+                "Não foi possível encontrar um microfone disponível.",
+
+                "network":
+                "Falha na conexão com o serviço de reconhecimento de voz.",
+
+                "no-speech":
+                "Não detectei nenhuma fala. Tente novamente.",
+
+                "service-not-allowed":
+                "O serviço de reconhecimento de voz não está autorizado."
+
+            };
+
+            respond(
+                errors[event.error] ||
+                "Falha no reconhecimento de voz: " + event.error
+            );
+
+        };
+
+        recognition.onend = function() {
+
+            isListening = false;
+
+            micButton.classList.remove("listening");
+
+            statusText.textContent = "SYSTEM ONLINE";
+
+        };
+
+        // INICIA O RECONHECIMENTO
+
+        recognition.start();
+
+    }
+
+    catch (error) {
+
+        isListening = false;
+
+        micButton.classList.remove("listening");
+
+        statusText.textContent = "FALHA NO SISTEMA DE ÁUDIO";
+
+        let message = "Não foi possível iniciar o microfone.";
+
+        if (error.name === "NotAllowedError" ||
+            error.name === "PermissionDeniedError") {
+
+            message = "O acesso ao microfone foi negado. Autorize o microfone nas configurações do Chrome.";
+
+        }
+
+        else if (error.name === "NotFoundError") {
+
+            message = "Nenhum microfone foi encontrado.";
+
+        }
+
+        else if (error.name === "NotReadableError") {
+
+            message = "O microfone está ocupado ou indisponível.";
+
+        }
+
+        else {
+
+            message += " Erro: " + error.name;
+
+        }
+
+        respond(message);
+
+    }
+
+}
+
+</script>
+
+</body>
+</html>
