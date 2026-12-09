@@ -205,15 +205,125 @@ footer {
     letter-spacing: 2px;
     padding: 30px 10px;
 }
+
+.auth-area {
+    text-align: center;
+    margin: 15px auto 0;
+    padding: 0 12px;
+}
+
+.auth-area button {
+    margin: 5px;
+}
+
+#accountStatus {
+    color: #79aebe;
+    font-size: 11px;
+    margin-top: 7px;
+    overflow-wrap: anywhere;
+}
+
+/* BLOQUEIO DE ACESSO */
+
+#loginOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: radial-gradient(circle at center, #08243a 0%, #030910 65%, #010509 100%);
+    text-align: center;
+}
+
+#loginOverlay[hidden] {
+    display: none !important;
+}
+
+.login-card {
+    width: 100%;
+    max-width: 390px;
+    padding: 34px 22px;
+    border: 1px solid #00cfff;
+    border-radius: 18px;
+    background: rgba(3, 15, 26, 0.96);
+    box-shadow: 0 0 35px rgba(0, 190, 255, 0.22), inset 0 0 25px rgba(0, 120, 255, 0.08);
+}
+
+.login-card h2 {
+    font-size: 25px;
+    letter-spacing: 5px;
+    text-shadow: 0 0 14px #00cfff;
+}
+
+.login-card p {
+    margin: 18px 0 22px;
+    color: #91bdca;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+#loginButton {
+    width: 100%;
+    padding: 14px 12px;
+    font-size: 13px;
+    letter-spacing: 1px;
+}
+
+#loginStatus {
+    min-height: 18px;
+    margin-top: 14px;
+    color: #8bdff2;
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+body.access-locked {
+    overflow: hidden;
+}
 </style>
+
+<!-- FIREBASE -->
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 </head>
 
-<body>
+<body class="access-locked">
+
+<div id="loginOverlay">
+    <div class="login-card">
+        <h2>J.A.R.V.I.S.</h2>
+        <p>
+            ACESSO RESTRITO<br>
+            Autentique-se com a conta autorizada para iniciar o sistema.
+        </p>
+
+        <button id="loginButton" onclick="handleAuth()">
+            ENTRAR COM GOOGLE
+        </button>
+
+        <div id="loginStatus">
+            Aguardando autenticação do administrador...
+        </div>
+    </div>
+</div>
 
 <header>
     <h1>J.A.R.V.I.S.</h1>
     <p>JUST A RATHER VERY INTELLIGENT SYSTEM</p>
 </header>
+
+<div class="auth-area">
+    <button id="authButton" onclick="handleAuth()">
+        ENTRAR COM GOOGLE
+    </button>
+
+    <div id="accountStatus">
+        Visitante — entre com Google para se identificar.
+    </div>
+</div>
 
 <div class="clock">
     <div id="time">00:00:00</div>
@@ -229,18 +339,16 @@ footer {
 </div>
 
 <div class="panel">
-
     <h3>TERMINAL DE COMUNICAÇÃO</h3>
 
     <div id="messages">
         <div class="message">
             <span style="color:#00ffbb">JARVIS:</span>
-            Boa noite, senhor Kauã. Todos os sistemas estão operacionais.
+            Sistema iniciado. Faça login para personalizar sua experiência.
         </div>
     </div>
 
     <div class="input-area">
-
         <input
             id="input"
             type="text"
@@ -250,9 +358,7 @@ footer {
         <button id="sendButton" onclick="sendMessage()">
             ENVIAR
         </button>
-
     </div>
-
 </div>
 
 <button class="mic" id="micButton" onclick="listen()">
@@ -264,6 +370,214 @@ footer {
 </footer>
 
 <script>
+
+// FIREBASE E IDENTIFICAÇÃO
+
+const firebaseConfig = {
+    apiKey: "AIzaSyBy4zu2jwvYfGiBDbtIdZKb4FJlKItHKS4",
+    authDomain: "jarvis-kaua.firebaseapp.com",
+    projectId: "jarvis-kaua",
+    storageBucket: "jarvis-kaua.firebasestorage.app",
+    messagingSenderId: "1028810831718",
+    appId: "1:1028810831718:web:51704a0e14cba31e187aa7",
+    measurementId: "G-4WT709VEEJ"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+const googleProvider = new firebase.auth.GoogleAuthProvider();
+
+const OWNER_EMAIL = "kkauaxavier09@gmail.com";
+
+let currentUser = null;
+let isOwner = false;
+
+function setLoginStatus(message) {
+    const element = document.getElementById("loginStatus");
+
+    if (element) {
+        element.textContent = message;
+    }
+}
+
+
+// LOGIN GOOGLE
+
+function handleAuth() {
+
+    const button = document.getElementById("loginButton");
+
+    if (button) {
+        button.disabled = true;
+    }
+
+    setLoginStatus("Conectando à autenticação do Google...");
+
+    const continueLogin = () => {
+
+        auth.signInWithRedirect(googleProvider).catch(error => {
+
+            console.error("Erro ao iniciar login:", error);
+
+            setLoginStatus(
+                "Não foi possível abrir o login: " + error.message
+            );
+
+            if (button) {
+                button.disabled = false;
+            }
+
+        });
+
+    };
+
+    if (currentUser && !isOwner) {
+
+        auth.signOut()
+            .then(continueLogin)
+            .catch(error => {
+
+                setLoginStatus(
+                    "Não foi possível trocar a conta: " + error.message
+                );
+
+                if (button) {
+                    button.disabled = false;
+                }
+
+            });
+
+    } else if (isOwner) {
+
+        auth.signOut().then(() => {
+
+            document.getElementById("loginOverlay").hidden = false;
+
+            document.body.classList.add("access-locked");
+
+            setLoginStatus(
+                "Sessão encerrada. Entre novamente para continuar."
+            );
+
+            if (button) {
+                button.disabled = false;
+            }
+
+        });
+
+    } else {
+
+        continueLogin();
+
+    }
+}
+
+
+// RESULTADO DO LOGIN
+
+auth.getRedirectResult()
+    .then(result => {
+
+        if (result && result.user) {
+            console.log("Login Google concluído.");
+        }
+
+    })
+    .catch(error => {
+
+        console.error("Erro no retorno do login Google:", error);
+
+        setLoginStatus(
+            "Falha no login Google: " + error.message
+        );
+
+    });
+
+
+// VERIFICAÇÃO DO ADMINISTRADOR
+
+auth.onAuthStateChanged(user => {
+
+    currentUser = user;
+
+    isOwner = !!(
+        user &&
+        user.email &&
+        user.email.toLowerCase() === OWNER_EMAIL &&
+        user.emailVerified
+    );
+
+    const button = document.getElementById("authButton");
+    const accountStatus = document.getElementById("accountStatus");
+    const overlay = document.getElementById("loginOverlay");
+    const loginButton = document.getElementById("loginButton");
+
+    if (isOwner) {
+
+        overlay.hidden = true;
+
+        document.body.classList.remove("access-locked");
+
+        if (button) {
+            button.textContent = "SAIR DA CONTA";
+        }
+
+        if (accountStatus) {
+            accountStatus.textContent =
+                "Kauã Xavier — ADMINISTRADOR PRINCIPAL";
+        }
+
+        if (loginButton) {
+            loginButton.disabled = false;
+        }
+
+        setLoginStatus("Acesso autorizado.");
+
+        addMessage(
+            "JARVIS",
+            "Identidade confirmada. Bem-vindo de volta, senhor Kauã. Acesso de administrador reconhecido.",
+            ""
+        );
+
+    } else {
+
+        overlay.hidden = false;
+
+        document.body.classList.add("access-locked");
+
+        if (button) {
+            button.textContent = user
+                ? "CONTA NÃO AUTORIZADA"
+                : "ENTRAR COM GOOGLE";
+        }
+
+        if (accountStatus) {
+            accountStatus.textContent = user
+                ? "Conta sem autorização de administrador."
+                : "Acesso restrito.";
+        }
+
+        if (loginButton) {
+
+            loginButton.disabled = false;
+
+            loginButton.textContent = user
+                ? "TROCAR CONTA GOOGLE"
+                : "ENTRAR COM GOOGLE";
+
+        }
+
+        setLoginStatus(
+            user
+                ? "Esta conta não tem autorização para utilizar o JARVIS. Entre com a conta do administrador."
+                : "Aguardando autenticação do administrador..."
+        );
+
+    }
+
+});
+
 
 // ELEMENTOS DO SISTEMA
 
@@ -292,9 +606,11 @@ function updateClock() {
             month: "long",
             year: "numeric"
         });
+
 }
 
 setInterval(updateClock, 1000);
+
 updateClock();
 
 
@@ -303,22 +619,27 @@ updateClock();
 function addMessage(author, text, type) {
 
     const div = document.createElement("div");
+
     div.className = "message";
 
     const label = document.createElement("span");
 
     label.className = type;
+
     label.textContent = author + ": ";
 
     const content = document.createElement("span");
+
     content.textContent = text;
 
     div.appendChild(label);
+
     div.appendChild(content);
 
     messages.appendChild(div);
 
     messages.scrollTop = messages.scrollHeight;
+
 }
 
 
@@ -338,6 +659,7 @@ function speak(text) {
     speech.volume = 1;
 
     speechSynthesis.speak(speech);
+
 }
 
 
@@ -346,6 +668,7 @@ function respond(text) {
     addMessage("JARVIS", text, "");
 
     speak(text);
+
 }
 
 
@@ -353,15 +676,26 @@ function respond(text) {
 
 function sendMessage() {
 
+    if (!isOwner) return;
+
     const command = input.value.trim();
 
     if (!command) return;
 
-    addMessage("KAUÃ", command, "user");
+    const speaker = isOwner
+        ? "KAUÃ"
+        : (
+            currentUser && currentUser.displayName
+                ? currentUser.displayName
+                : "VISITANTE"
+        );
+
+    addMessage(speaker, command, "user");
 
     input.value = "";
 
     processCommand(command);
+
 }
 
 
@@ -378,13 +712,19 @@ input.addEventListener("keydown", function(event) {
 
 function processCommand(command) {
 
+    if (!isOwner) return;
+
     const text = command.toLowerCase();
 
     statusText.textContent = "PROCESSANDO COMANDO...";
 
     if (text.includes("olá") || text.includes("oi")) {
 
-        respond("Olá, senhor Kauã. É um prazer atendê-lo.");
+        respond(
+            isOwner
+                ? "Olá, senhor Kauã. É um prazer atendê-lo novamente."
+                : "Olá. É um prazer receber você no JARVIS."
+        );
 
     }
 
@@ -412,25 +752,39 @@ function processCommand(command) {
 
     else if (text.includes("quem sou eu")) {
 
-        respond("Você é Kauã, meu administrador principal.");
+        respond(
+            isOwner
+                ? "Você é Kauã Xavier, meu administrador principal."
+                : "Você está conectado como visitante. O administrador principal é Kauã Xavier."
+        );
 
     }
 
     else if (text.includes("obrigado")) {
 
-        respond("Sempre à disposição, senhor.");
+        respond(
+            isOwner
+                ? "Sempre à disposição, senhor."
+                : "Estou à disposição para ajudar."
+        );
 
     }
 
     else if (text.includes("desligar")) {
 
-        respond("Entrando em modo de espera. Até breve, senhor.");
+        respond(
+            isOwner
+                ? "Entrando em modo de espera. Até breve, senhor."
+                : "Entrando em modo de espera. Até breve."
+        );
 
     }
 
     else {
 
-        respond("Comando não reconhecido. Ainda estou aguardando a integração com minha inteligência artificial.");
+        respond(
+            "Comando não reconhecido. Ainda estou aguardando a integração com minha inteligência artificial."
+        );
 
     }
 
@@ -445,7 +799,9 @@ function processCommand(command) {
 
 // RECONHECIMENTO DE VOZ
 
-async function listen() {
+function listen() {
+
+    if (!isOwner) return;
 
     if (isListening) return;
 
@@ -453,56 +809,36 @@ async function listen() {
         window.SpeechRecognition ||
         window.webkitSpeechRecognition;
 
-    // VERIFICAÇÃO DE HTTPS
-
     if (!window.isSecureContext) {
 
-        respond("Senhor, o sistema precisa ser executado em uma conexão segura HTTPS para acessar o microfone.");
+        respond("O microfone exige uma conexão segura HTTPS.");
 
         return;
-    }
 
-    // VERIFICAÇÃO DO NAVEGADOR
+    }
 
     if (!SpeechRecognition) {
 
-        respond("Senhor, o reconhecimento de voz não é suportado neste navegador. Tente utilizar o Google Chrome atualizado.");
+        respond(
+            "Este navegador não oferece reconhecimento de voz. Utilize o Google Chrome atualizado."
+        );
 
         return;
+
     }
-
-    // VERIFICAÇÃO DO MICROFONE
-
-    if (!navigator.mediaDevices ||
-        !navigator.mediaDevices.getUserMedia) {
-
-        respond("Não foi possível acessar o sistema de áudio deste dispositivo.");
-
-        return;
-    }
-
-    statusText.textContent = "SOLICITANDO ACESSO AO MICROFONE...";
 
     try {
-
-        // SOLICITA PERMISSÃO AO ANDROID
-
-        const stream = await navigator.mediaDevices.getUserMedia({
-            audio: true
-        });
-
-        // LIBERA O MICROFONE PARA O RECONHECIMENTO DE VOZ
-
-        stream.getTracks().forEach(track => track.stop());
-
-        // CRIA O RECONHECEDOR
 
         recognition = new SpeechRecognition();
 
         recognition.lang = "pt-BR";
+
         recognition.continuous = false;
+
         recognition.interimResults = false;
+
         recognition.maxAlternatives = 1;
+
 
         recognition.onstart = function() {
 
@@ -510,39 +846,47 @@ async function listen() {
 
             micButton.classList.add("listening");
 
-            statusText.textContent = "ESCUTANDO O SENHOR...";
+            statusText.textContent = "ESCUTANDO...";
 
         };
+
 
         recognition.onresult = function(event) {
 
-            const command =
-                event.results[0][0].transcript;
+            const result =
+                event.results &&
+                event.results[0] &&
+                event.results[0][0];
 
-            input.value = command;
+            if (result && result.transcript) {
 
-            sendMessage();
+                input.value = result.transcript;
+
+                sendMessage();
+
+            }
 
         };
+
 
         recognition.onerror = function(event) {
 
             const errors = {
 
                 "not-allowed":
-                "Acesso ao microfone negado. Verifique as permissões do navegador.",
-
-                "audio-capture":
-                "Não foi possível encontrar um microfone disponível.",
-
-                "network":
-                "Falha na conexão com o serviço de reconhecimento de voz.",
-
-                "no-speech":
-                "Não detectei nenhuma fala. Tente novamente.",
+                    "Permissão do microfone negada. Autorize o microfone para este site nas configurações do Chrome.",
 
                 "service-not-allowed":
-                "O serviço de reconhecimento de voz não está autorizado."
+                    "O serviço de reconhecimento de voz não está autorizado.",
+
+                "audio-capture":
+                    "Não foi possível acessar o microfone do aparelho.",
+
+                "network":
+                    "O reconhecimento de voz precisa de internet. Verifique sua conexão.",
+
+                "no-speech":
+                    "Nenhuma fala foi detectada. Toque no microfone e tente novamente."
 
             };
 
@@ -552,6 +896,7 @@ async function listen() {
             );
 
         };
+
 
         recognition.onend = function() {
 
@@ -563,7 +908,8 @@ async function listen() {
 
         };
 
-        // INICIA O RECONHECIMENTO
+
+        statusText.textContent = "INICIANDO MICROFONE...";
 
         recognition.start();
 
@@ -575,36 +921,12 @@ async function listen() {
 
         micButton.classList.remove("listening");
 
-        statusText.textContent = "FALHA NO SISTEMA DE ÁUDIO";
+        statusText.textContent = "SYSTEM ONLINE";
 
-        let message = "Não foi possível iniciar o microfone.";
-
-        if (error.name === "NotAllowedError" ||
-            error.name === "PermissionDeniedError") {
-
-            message = "O acesso ao microfone foi negado. Autorize o microfone nas configurações do Chrome.";
-
-        }
-
-        else if (error.name === "NotFoundError") {
-
-            message = "Nenhum microfone foi encontrado.";
-
-        }
-
-        else if (error.name === "NotReadableError") {
-
-            message = "O microfone está ocupado ou indisponível.";
-
-        }
-
-        else {
-
-            message += " Erro: " + error.name;
-
-        }
-
-        respond(message);
+        respond(
+            "Não foi possível iniciar o reconhecimento de voz: " +
+            error.message
+        );
 
     }
 
